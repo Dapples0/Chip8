@@ -25,7 +25,3 @@ and compiling the program again with
 ```
 make
 ```
-## Credits
-https://austinmorlan.com/posts/chip8_emulator/ | For debugging certain opcode operations.
-
-https://github.com/jjnietoc/chip8 | *Heavily drew inspiration* on SDL intergration and DXYN operation.
