@@ -12,7 +12,7 @@ using namespace std;
 int main(void) {
 
     Chip8 chip8;
-    vector<const char *> roms = {"testroms/br8kout.ch8", "testroms/Pong.ch8", "testroms/slipperyslope.ch8", "testroms/snake.ch8"};
+    vector<const char *> roms = {"testroms/1-chip8-logo.ch8", "testroms/2-ibm-logo.ch8", "testroms/6-keypad.ch8", "testroms/5-quirks.ch8"};
     int romIndex = 0;
     int numRoms = roms.size() - 1;
     chip8.load(roms[romIndex]);
@@ -26,7 +26,6 @@ int main(void) {
     bool poll = false;
     while (running) {
 
-  
         // Polls any events
         while (SDL_PollEvent(&event)) {
             // Quits SDL window on close press
@@ -196,14 +195,17 @@ int main(void) {
             reset = false;
             continue;
         }
+
         for (int i = 0; i < 11; i++) {
             chip8.emulateCycle();
             if (chip8.getDrawFlag()) { 
                 chip8.toggleWaitFlag();
                 break; 
             }
-        }        
+        }
+
         chip8.updateTimers();
+        
         if (chip8.getDrawFlag()) {
             display.draw(chip8.gfx);
             chip8.toggleDrawFlag();

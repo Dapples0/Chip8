@@ -11,7 +11,6 @@ using namespace std;
 
 Chip8::Chip8() {
     reset();
-    
 }
 
 Chip8::~Chip8() {}
