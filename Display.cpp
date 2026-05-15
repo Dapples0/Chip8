@@ -38,8 +38,8 @@ Display::~Display() {
 
 }
 
-void Display::draw(uint32_t pixels[WIDTH * SCALE]) {
-    SDL_UpdateTexture(texture, NULL, pixels, WIDTH*sizeof(uint32_t));
+void Display::draw(std::array<uint32_t, WIDTH * HEIGHT> pixels) {
+    SDL_UpdateTexture(texture, NULL, pixels.data(), WIDTH*sizeof(uint32_t));
     SDL_RenderClear(renderer);
 
     SDL_RenderCopy(renderer, texture, NULL, NULL);

@@ -10,55 +10,7 @@
 using namespace std;
 
 Chip8::Chip8() {
-    // Initialise values
-    pc = 0x200;
-    I = 0;
-    sp = 0;
-    delay_timer = 0;
-    sound_timer = 0;
-
-    font = {
-        0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
-        0x20, 0x60, 0x20, 0x20, 0x70, // 1
-        0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
-        0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
-        0x90, 0x90, 0xF0, 0x10, 0x10, // 4
-        0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
-        0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
-        0xF0, 0x10, 0x20, 0x40, 0x40, // 7
-        0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
-        0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
-        0xF0, 0x90, 0xF0, 0x90, 0x90, // A
-        0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
-        0xF0, 0x80, 0x80, 0x80, 0xF0, // C
-        0xE0, 0x90, 0x90, 0x90, 0xE0, // D
-        0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
-        0xF0, 0x80, 0xF0, 0x80, 0x80  // F
-    };
-
-    keymap = {
-        SDLK_1, SDLK_2, SDLK_3, SDLK_4,
-        SDLK_q, SDLK_w, SDLK_e, SDLK_r,
-        SDLK_a, SDLK_s, SDLK_d, SDLK_f,
-        SDLK_z, SDLK_x, SDLK_c, SDLK_v,
-    }; 
-
-    // Clear display D:
-    clearDisplay();
-
-    // Initialises stack, registers, and key
-    for (int i = 0; i < MAX_SIZE; ++i) {
-        stack[i] = 0;
-        registerV[i] = 0;
-        key[i] = 0;
-    }
-
-    // Sets all elements to 0
-    memory.fill(0);
-
-
-    // Load font into memory
-    copy(font.begin(), font.end(), memory.begin());
+    reset();
     
 }
 
@@ -121,6 +73,7 @@ void Chip8::emulateCycle() {
             switch (opcode & 0x000F) {
                 case 0x0000: // 00E0 - Clears the screen
                     clearDisplay();
+                    drawFlag = true;
                 break;
                 case 0x000E: // Returns from subroutine
                     --sp;
@@ -171,19 +124,19 @@ void Chip8::emulateCycle() {
                 case 0x0001: // 8XY1 - sets vX to vX OR vY 
                     registerV[vX] = (registerV[vX] | registerV[vY]);
 
-                    // registerV[0xF] = 0;
+                    registerV[0xF] = 0;
                 break;
 
                 case 0x0002: // 8XY2 - sets vX to vX AND xY
                     registerV[vX] = (registerV[vX] & registerV[vY]);
 
-                    // registerV[0xF] = 0;
+                    registerV[0xF] = 0;
                 break;
 
                 case 0x0003: // 8XY3 -  sets vX to vX XOR vY
                     registerV[vX] = (registerV[vX] ^ registerV[vY]);
 
-                    // registerV[0xF] = 0;
+                    registerV[0xF] = 0;
                 break;
 
                 case 0x0004: // 8XY4 - Adds vY to vX. VF is set to 1 when there's an overflow, and to 0 when there is not
@@ -199,7 +152,7 @@ void Chip8::emulateCycle() {
                     }
                 }
                 break;
-                case 0x0005: // 8XY4 - Subtracts vY from vX. VF is set to 0 when there's an underflow, and to 1 when there is not
+                case 0x0005: // 8XY5 - Subtracts vY from vX. VF is set to 0 when there's an underflow, and to 1 when there is not
                 {
                     bool equality = registerV[vY] > registerV[vX];
                     registerV[vX] -= registerV[vY];
@@ -214,6 +167,7 @@ void Chip8::emulateCycle() {
 
                 case 0x0006: // 8XY6 - Shifts vX to the right by 1, then stores the least significant bit of vX prior to the shift into VF
                 {
+                    registerV[vX] = registerV[vY];
                     uint8_t lsb = registerV[vX] & 0x1;
                     registerV[vX] >>= 1;
                     registerV[0xF] = lsb;                    
@@ -238,6 +192,7 @@ void Chip8::emulateCycle() {
                 break;
                 
                 case 0x000E: // 8XYE - Shifts vX to the left by 1, then sets VF to 1 if the most significant bit of vX prior to that shift was set, or to 0 if it was unset
+                    registerV[vX] = registerV[vY];
                     uint8_t msb = (registerV[vX] & 0x80) >> 7;
                     registerV[vX] <<= 1;
                     registerV[0xF] = msb;
@@ -267,12 +222,21 @@ void Chip8::emulateCycle() {
 
         case 0xD000: // DXYN - Draws a sprite at (vX, vY) with a width of 8 pixels and height of N pixels. VF is set to 1 if any screen pixels are flipped from set to unset when the sprite is drawn, and to 0 if that does not happen
         {
+            uint8_t xStart = registerV[vX] % WIDTH;
+            uint8_t yStart = registerV[vY] % HEIGHT;
+            
             registerV[0xF] = 0;
+
             for (int row = 0; row < n; ++row) {
+                if (yStart + row >= HEIGHT) break; 
+
+                uint8_t spriteByte = memory[I + row];
+
                 for (int col = 0; col < 8; ++col) {
-                    uint8_t pixel = (memory[I + row] & (0x80 >> col)) != 0;
-                    if (pixel) {
-                        int pos = (registerV[vX] + col) % WIDTH + ((registerV[vY] + row) % HEIGHT) * WIDTH;
+                    if (xStart + col >= WIDTH) break;
+
+                    if ((spriteByte & (0x80 >> col)) != 0) {
+                        int pos = (xStart + col) + ((yStart + row) * WIDTH);
                         if (gfx[pos] == 0xFFFFFFFF) { // Collision detection
                             registerV[0xF] = 1;
                             gfx[pos] = 0xFF000000;
@@ -282,6 +246,8 @@ void Chip8::emulateCycle() {
                     }
                 }
             }
+            drawFlag = true;
+            waitFlag = true;
         }
 
 
@@ -309,18 +275,9 @@ void Chip8::emulateCycle() {
 
                 case 0x000A: // FX0A - A key press is awaited, and then stored in vX
                 {
-                    bool keyPress = false;
-                    for (int i = 0; i < MAX_SIZE; ++i) {
-                        if (key[i] != 0) {
-                            registerV[vX] = i;
-                            keyPress = true;
-                        }
-                    }
-
-                    if (!keyPress) {
-                        pc -= 2;
-                        return;
-                    }
+                    isPausedForKey = true;
+                    targetRegX = vX;
+                    pc -= 2;
                 }
 
                 break;
@@ -369,7 +326,26 @@ void Chip8::emulateCycle() {
         default:
         break;
     }
+    return;
+}
 
+bool Chip8::getDrawFlag() {
+    return drawFlag;
+}
+
+void Chip8::toggleDrawFlag() {
+    drawFlag = !drawFlag;
+}
+
+bool Chip8::getWaitFlag() {
+    return waitFlag;
+}
+
+void Chip8::toggleWaitFlag() {
+    waitFlag = !waitFlag;
+}
+
+void Chip8::updateTimers() {
     if (delay_timer > 0) {
         --delay_timer;
     }
@@ -377,7 +353,6 @@ void Chip8::emulateCycle() {
     if (sound_timer > 0) {
         --sound_timer;
     }
-    return;
 }
 
 void Chip8::clearDisplay() {
@@ -396,4 +371,72 @@ uint8_t Chip8::randGen() {
 
     return (uint8_t)dist(gen);
 
+}
+
+void Chip8::reset()
+{
+    pc = 0x200;
+    I = 0;
+    sp = 0;
+    delay_timer = 0;
+    sound_timer = 0;
+    drawFlag = false;
+    waitFlag = false;
+    isPausedForKey = false;
+    targetRegX = 0;
+    font = {
+        0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+        0x20, 0x60, 0x20, 0x20, 0x70, // 1
+        0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
+        0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
+        0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+        0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+        0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+        0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+        0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+        0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+        0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+        0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+        0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+        0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+        0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+        0xF0, 0x80, 0xF0, 0x80, 0x80  // F
+    };
+
+    keymap = {
+        SDLK_1, SDLK_2, SDLK_3, SDLK_4,
+        SDLK_q, SDLK_w, SDLK_e, SDLK_r,
+        SDLK_a, SDLK_s, SDLK_d, SDLK_f,
+        SDLK_z, SDLK_x, SDLK_c, SDLK_v,
+    }; 
+
+    // Clear display D:
+    clearDisplay();
+
+    // Initialises stack, registers, and key
+    for (int i = 0; i < MAX_SIZE; ++i) {
+        stack[i] = 0;
+        registerV[i] = 0;
+        key[i] = 0;
+    }
+
+    // Sets all elements to 0
+    memory.fill(0);
+
+
+    // Load font into memory
+    copy(font.begin(), font.end(), memory.begin());
+    
+}
+
+void Chip8::handleKeyPause(uint8_t keyPress)
+{
+    if (isPausedForKey && keyPress != 0xFF) {
+        registerV[targetRegX] = keyPress;
+        
+        isPausedForKey = false;
+        
+        pc += 2; 
+        
+    }    
 }

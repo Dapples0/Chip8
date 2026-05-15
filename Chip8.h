@@ -10,28 +10,40 @@ class Chip8 {
         ~Chip8();
         void load(const char *filename);
         void emulateCycle();
-        
+
+        void toggleDrawFlag();
+        bool getDrawFlag();
+        void toggleWaitFlag();
+        bool getWaitFlag();
+        void updateTimers();
+        void reset();
+        void handleKeyPause(uint8_t keyPress);
+
         // Keypad
         std::array<uint8_t, MAX_SIZE> keymap;
-        uint8_t key[MAX_SIZE];
+        std::array<uint8_t, MAX_SIZE> key;
 
         // Screen graphics
-        uint32_t gfx[WIDTH* HEIGHT] = {}; // 2048
+        std::array<uint32_t, WIDTH * HEIGHT> gfx;
+
+
     private:
         void clearDisplay();
 
         // chip8 standard variables
         uint8_t randGen();
         std::array<uint8_t, MEMORY_SIZE> memory;
-        uint8_t registerV[MAX_SIZE] = {};
+        std::array<uint8_t, MAX_SIZE> registerV;
         uint16_t I;
         uint16_t pc;
         uint8_t delay_timer;
         uint8_t sound_timer;
-        uint16_t stack[MAX_SIZE];
+        std::array<uint16_t, MAX_SIZE> stack;
         uint8_t sp;
         std::array<uint8_t, FONT_SIZE> font;
-        
-
+        bool drawFlag;
+        bool waitFlag;
+        bool isPausedForKey;
+        uint8_t targetRegX;
 };
 
