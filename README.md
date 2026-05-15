@@ -30,7 +30,7 @@ Q W E R
 A S D F
 Z X C V
 ```
-ROMs can be cycled between by pressing the left and right arrows on the keyboard.
+ROMs can be cycled between by pressing the left or right arrows on the keyboard.
 ## Adding ROMs
 
 ROMS can be added by adding the rom path to the ***"roms"*** list found in main.cpp,
