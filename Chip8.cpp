@@ -1,11 +1,11 @@
 #include "Chip8.h"
-#include <fstream>
-#include <iterator>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
+// #include <fstream>
+// #include <iterator>
+// #include <stdio.h>
+// #include <stdlib.h>
+// #include <time.h>
 #include <random>
-#include <bitset>
+// #include <bitset>
 #include <iostream>
 using namespace std;
 
